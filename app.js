@@ -30,10 +30,10 @@ function paint(mode, content) {
   $('h1')?.focus({preventScroll:true});
 }
 async function unlock(login,password) {
-  const request = await fetch('./quiz.bin');
+  const request = await fetch('./quiz.bin?v=2');
   if (!request.ok) throw Error();
   const data = new Uint8Array(await request.arrayBuffer());
-  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(login+'\0'+password), 'PBKDF2',false,['deriveKey']);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(login.trim().toLowerCase()+'\0'+password), 'PBKDF2',false,['deriveKey']);
   const key = await crypto.subtle.deriveKey({name:'PBKDF2',salt:data.slice(0,16),iterations:600000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   const plain = await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(16,28)}, key, data.slice(28));
   return JSON.parse(new TextDecoder().decode(plain));
@@ -68,7 +68,7 @@ function loginPage() {
     busy=true; update(); submit.textContent='Входим…';
     login.readOnly=pass.readOnly=true;
     try {
-      quiz = await unlock(login.value.trim(),pass.value);
+      quiz = await unlock(login.value,pass.value);
     } catch (error) {
       $('.error').textContent = error.name==='OperationError' ? 'Неверный логин или пароль. Попробуйте ещё раз.' : 'Не удалось открыть опрос. Обновите страницу и повторите вход.';
       login.readOnly=pass.readOnly=false;
